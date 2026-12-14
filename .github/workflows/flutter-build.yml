@@ -231,6 +231,35 @@ jobs:
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
           RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
         run: python3 .github/scripts/apply-custom-server.py
+      - name: Provide unzip (missing on Windows runners)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/unzip-shim"
+          cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'SHIMEOF'
+          #!/bin/sh
+          exec python3 - "$@" <<'PYEOF'
+          import sys, zipfile, os
+          args = sys.argv[1:]
+          dest = "."
+          archive = None
+          i = 0
+          while i < len(args):
+              a = args[i]
+              if a == "-d":
+                  dest = args[i + 1]
+                  i += 2
+              elif a.startswith("-"):
+                  i += 1
+              else:
+                  archive = a
+                  i += 1
+          os.makedirs(dest, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(dest)
+          PYEOF
+          SHIMEOF
+          chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+          echo "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -677,6 +706,35 @@ jobs:
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
           RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
         run: python3 .github/scripts/apply-custom-server.py
+      - name: Provide unzip (missing on Windows runners)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/unzip-shim"
+          cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'SHIMEOF'
+          #!/bin/sh
+          exec python3 - "$@" <<'PYEOF'
+          import sys, zipfile, os
+          args = sys.argv[1:]
+          dest = "."
+          archive = None
+          i = 0
+          while i < len(args):
+              a = args[i]
+              if a == "-d":
+                  dest = args[i + 1]
+                  i += 2
+              elif a.startswith("-"):
+                  i += 1
+              else:
+                  archive = a
+                  i += 1
+          os.makedirs(dest, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(dest)
+          PYEOF
+          SHIMEOF
+          chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+          echo "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
       - name: Install LLVM and Clang
         uses: rustdesk-org/install-llvm-action-32bit@6aa7d9ad3df84dff01cd4596dd0fc880a7f47fce # no release tag; commit 2026-05-26
         with:
